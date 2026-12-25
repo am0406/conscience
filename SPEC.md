@@ -90,6 +90,8 @@ An agent counts toward conscience_share if B feels worse than A, fear_share if C
 If a check fails, stop and report it. Do not tune settings until the result looks good.
 
 ## Exploratory sweep
+**Status: planned but never run. There are no sweep results.**
+
 Added after the neural full run was finished and its results had been seen. It is exploratory: it maps where the effects appear, and does not replace or change the main result or anything under "Decided in advance".
 
 - Police chance: 0 to 0.9 in steps of 0.1 (10 values). This applies in phases 1 and 3; phase 2 has no police.
