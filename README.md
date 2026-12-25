@@ -10,7 +10,7 @@ Agents repeatedly choose to cooperate or cheat. They learn from inherited feelin
 
 **Our first guess was wrong.** We expected less conscience under strict policing than patchy policing. It was no lower: 88% against 76% in the neural version, and 88% against 53% in the simple one. Seeds vary too much to say strict policing is better.
 
-- With no police, conscience stayed rare for the first 1,500 generations.
+- With no police, conscience was rare after 1,500 generations: 9% and 1%.
 - When strict policing stopped, average conscience and cooperation both fell.
 - When it returned, conscience partly recovered, but averaged less than before.
 
