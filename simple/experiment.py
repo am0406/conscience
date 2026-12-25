@@ -164,7 +164,7 @@ if __name__ == '__main__':
         lengths = (100,)*3 if args.pilot else (1500, 1500, 500)
         seeds = 2 if args.pilot else 10
         jobs = list(product(POLICE, CONTROLS, range(seeds), [lengths]))
-        path = Path(__file__).parent / 'results' / 'simple.csv'
+        path = Path(__file__).resolve().parent.parent / 'results' / 'simple.csv'
         path.parent.mkdir(exist_ok=True)
         start = perf_counter()
         with ProcessPoolExecutor(9) as pool, path.open('w', newline='') as f:

@@ -3,7 +3,7 @@
 From this folder, install requirements.txt in a Python 3.14 environment.
 Run `python experiment.py` for checks alone or add `--pilot` for the two-seed
 benchmark after the checks. The separate `--full` option uses ten seeds.
-Either experiment replaces results/simple.csv. Generation numbers are
+Both modes write to `results/simple.csv` at the repository root. Generation numbers are
 cumulative. Each row describes the sampled generation, every 25 generations.
 The timer includes worker startup and CSV writing and excludes checks.
 
