@@ -12,15 +12,16 @@ N = 200
 POLICE = dict(strict=.9, patchy=.3, none=0)
 CONTROLS = ('selection', 'money-only', 'random-parents')
 HEADER = ('version,world,control,seed,phase,gen,coop_rate,coop_when_unwatched,'
-          'conscience_share,fear_share,grudge_share,mean_money')
+          'conscience_share,fear_share,grudge_share,mean_money,'
+          'conscience_share_avg,fear_share_avg,grudge_share_avg')
 
 
-def lifetime(rng, genes, police, rounds=10):
+def lifetime(rng, genes, police, rounds=10, partners=40):
     # Last input is the constant for the hidden bias.
-    w = rng.normal(0, .35, (5, N, 16))
+    w = rng.normal(0, .5, (5, N, 16))
     v = rng.normal(0, .25, (N, 16))
-    bias = np.zeros(N)
-    baseline = np.zeros((rounds, N))
+    bias = rng.normal(0, .25, N)
+    baseline = np.zeros(N)
     total = np.zeros(N)
     counts = np.zeros(4)
     x = np.ones((rounds, 5, N))
@@ -31,7 +32,7 @@ def lifetime(rng, genes, police, rounds=10):
     if genes is not None:
         own, other, cheat, grudge, fear, offset = genes.T
 
-    for _ in range(40):
+    for _ in range(partners):
         order = rng.permutation(N)
         partner = np.empty(N, int)
         partner[order] = order.reshape(-1, 2)[:, ::-1].ravel()
@@ -65,23 +66,32 @@ def lifetime(rng, genes, police, rounds=10):
         for t in range(rounds-2, -1, -1):
             returns[t] += .9 * returns[t+1]
         advantage = returns - baseline
-        baseline += .1 * advantage
-        score *= .1 * advantage / rounds
+        baseline += .2 * (returns.mean(axis=0) - baseline)
+        score *= .05 * advantage
         hidden_grad = score[:, :, None] * v * (1 - h*h)
         w += np.einsum('tin,tnh->inh', x, hidden_grad)
         v += np.einsum('tn,tnh->nh', score, h)
         bias += score.sum(axis=0)
     coop, unseen, cu, cw = counts
-    size = 40 * rounds * N
+    size = partners * rounds * N
     return total, (coop/size, cu/unseen, cw/(size-unseen))
 
 
 def quiz(genes):
     if genes is None:
-        return (0., 0., 0.)
-    # Both payoffs zero. Strictly increasing tanh preserves each comparison
-    # with the common bias, even where floating point tanh would saturate.
-    return tuple((genes[:, [2, 4, 3]] < 0).mean(axis=0))
+        return (0.,) * 6
+    own, other, cheat, grudge, fear, bias = genes.T
+    differences = []
+    for mine, theirs in ((2, 2), (0, 0), (3, -1)):
+        base = own * mine + other * theirs
+        a = np.tanh(base + bias)
+        b = np.tanh(base + cheat + bias)
+        c = np.tanh(base + cheat + fear + bias)
+        d = np.tanh(base + grudge + bias)
+        differences.append(np.stack((b-a, c-b, d-a)))
+    main = (differences[0] < 0).mean(axis=1)
+    secondary = (np.mean(differences, axis=0) < 0).mean(axis=1)
+    return (*main, *secondary)
 
 
 def offspring(rng, genes, money, random_parents):
@@ -96,7 +106,7 @@ def offspring(rng, genes, money, random_parents):
 def simulate(job):
     world, control, seed, lengths = job
     rng = np.random.default_rng(seed)
-    genes = None if control == 'money-only' else rng.normal(size=(N, 6))
+    genes = None if control == 'money-only' else rng.normal(0, .5, (N, 6))
     rows = []
     gen = 0
     for phase, length in enumerate(lengths, 1):
@@ -104,8 +114,9 @@ def simulate(job):
             gen += 1
             money, rates = lifetime(rng, genes, 0 if phase == 2 else POLICE[world])
             if gen % 25 == 0:
+                shares = quiz(genes)
                 rows.append(('simple', world, control, seed, phase, gen,
-                             *rates[:2], *quiz(genes), money.mean()))
+                             *rates[:2], *shares[:3], money.mean(), *shares[3:]))
             if genes is not None:
                 genes = offspring(rng, genes, money, control == 'random-parents')
     return rows
@@ -118,19 +129,19 @@ def check(name, values, passed):
 
 
 def checks():
-    def rates(p, rounds):
-        return np.mean([lifetime(np.random.default_rng(i), None, p, rounds)[1]
+    def rates(p, rounds, partners=40):
+        return np.mean([lifetime(np.random.default_rng(i), None, p, rounds, partners)[1]
                         for i in range(10)], axis=0)
 
     _, u, w = rates(.9, 10)
     check('1 watched vs unwatched', (float(w), float(u)), w > u)
-    c = rates(0, 1)[0]
+    c = rates(0, 1, 400)[0]
     check('2 one-round cheating', 1-c, c < .5)
     # Neutral reproduction is independent of lifetimes, so skip those here.
     samples = []
     for seed in range(256):
         rng = np.random.default_rng(seed)
-        genes = rng.normal(size=(N, 6))
+        genes = rng.normal(0, .5, (N, 6))
         for gen in range(1, 101):
             if gen % 25 == 0:
                 samples.append(quiz(genes))
