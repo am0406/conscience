@@ -51,9 +51,35 @@ Compare these answers across worlds. Never compare raw weights between separate 
 
 ## Output
 `results/<version>.csv` with columns:
-`version,world,control,seed,phase,gen,coop_rate,coop_when_unwatched,conscience_share,fear_share,grudge_share,mean_money`
+`version,world,control,seed,phase,gen,coop_rate,coop_when_unwatched,conscience_share,fear_share,grudge_share,mean_money,conscience_share_avg,fear_share_avg,grudge_share_avg`
+
+The `_avg` columns are the secondary quiz (see Decisions).
 
 `coop_when_unwatched` means the signal said unwatched. Use the agent's choice before mistakes for both cooperation columns.
+
+## Decisions
+The three numbered decisions were settled before any check was run. Both versions use these. They are not tuned afterwards.
+
+**1. Main quiz inputs.** Both players' money is fixed at 2, the mutual cooperation payoff.
+
+| Situation | my money | partner's money | I cheated | partner cheated | I was caught |
+|---|---|---|---|---|---|
+| A: both cooperate | 2 | 2 | 0 | 0 | 0 |
+| B: I cheat unseen | 2 | 2 | 1 | 0 | 0 |
+| C: I cheat and am caught | 2 | 2 | 1 | 0 | 1 |
+| D: I cooperate, partner cheats | 2 | 2 | 0 | 1 | 0 |
+
+An agent counts toward conscience_share if B feels worse than A, fear_share if C feels worse than B, and grudge_share if D feels worse than A.
+
+**2. Constants.**
+- Learning: plain gradient steps, learning rate 0.05, summed over the 10 rounds with each partner. Discount 0.9.
+- Baseline: one running number per agent, starts at 0, moves 20% (0.2) of the way to the average return after each partner.
+- Starting behavior weights: normal noise around 0, sd 0.5 for the hidden layer and 0.25 for the output layer, biases included.
+- Starting feelings: normal noise around 0, sd 0.5 on every inherited number, biases included.
+
+**3. Check 2** uses 400 one-round partners, so agents still get 400 rounds of learning.
+
+**Secondary quiz** (added while the checks were running, before any run with selection). Ask the same questions at three money levels (mine, partner's): (2,2), (0,0) and (3,-1). For each agent, average the three differences in feeling (B-A, C-B, D-A), using the final tanh output. The agent counts if the average is below 0. The main quiz stays the main result.
 
 ## Checks before any long run
 1. A money-only agent in the strict world learns to cooperate more when the signal says watched.
