@@ -6,7 +6,9 @@ Setup: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
 - `.venv/bin/python run.py small`: 3 worlds, 2 seeds, 100 generations per phase, writes `neural/small_test.csv`
 - `.venv/bin/python run.py full`: 3 worlds x 3 controls x 10 seeds, writes `results/neural.csv`
 
-## Choices SPEC.md leaves open
+## Choices SPEC.md leaves open- `.venv/bin/python sweep.py`: the exploratory sweep, writes `results/neural_sweep.csv`. Finished batches are kept in `sweep_parts/`; run it again to resume.
+- `.venv/bin/python sweep.py time`: times a small piece and estimates the whole sweep
+
 Constants, quiz inputs and check 2's length are now in SPEC.md under Decisions.
 
 Made by the implementer:

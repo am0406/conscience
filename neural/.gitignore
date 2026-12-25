@@ -1,2 +1,3 @@
 .venv/
+sweep_parts/
 __pycache__/

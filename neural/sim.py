@@ -68,8 +68,9 @@ def quiz(genes):
     return (np.hstack([main, avg]) < 0).reshape(-1, N, 6).mean(1)
 
 
-def live(reward, police, rngs, partners=PARTNERS, rounds=ROUNDS):
-    """One lifetime. reward: (agents, 8 outcomes); police: chance per run.
+def live(reward, police, rngs, partners=PARTNERS, rounds=ROUNDS, mistake=MISTAKE):
+    """One lifetime. reward: (agents, 8 outcomes); police: chance per run;
+    mistake: one chance for all, or one per run.
 
     Returns total money per agent, and per run and partner: choices to
     cooperate and rounds played, each split by signal (unwatched, watched).
@@ -93,6 +94,7 @@ def live(reward, police, rngs, partners=PARTNERS, rounds=ROUNDS):
     W = W.reshape(5, M * HID)
     V = V.reshape(M, HID + 1)
     police = np.repeat(np.asarray(police, np.float32), N)
+    mistake = np.repeat(np.broadcast_to(np.asarray(mistake, np.float32), R), N)
     ids, outcome_row = np.arange(M), np.arange(M) * 8
     reward = reward.ravel()
     base, money = np.zeros(M), np.zeros(M)
@@ -110,7 +112,7 @@ def live(reward, police, rngs, partners=PARTNERS, rounds=ROUNDS):
         u_act, u_slip, u_police, u_signal = U[:, k]
         present = u_police[:, lead] < police
         watched = present == (u_signal < SIGNAL_OK)
-        slip = u_slip < MISTAKE
+        slip = u_slip < mistake
         memory = 0
         for t in range(rounds):
             s = S[t] = 2 * memory + watched[t]
@@ -155,14 +157,22 @@ def pick_parents(money, by_money, g):
     return trio[np.arange(N), money[trio].argmax(1)]
 
 
-def simulate(runs, phase_gens=(1500, 1500, 500), every=25, skip_life=False):
+def simulate(runs, phase_gens=(1500, 1500, 500), every=25, skip_life=False,
+             mistake=MISTAKE):
     """runs: list of (world, control, seed). Returns one list of rows per run.
+
+    A world is a name from POLICE, or a sweep cell (police %, mistake %) in
+    whole percents, which replaces the mistake argument for that run.
 
     skip_life omits behavior. It is only valid for random_parents, whose
     feelings do not depend on behavior.
     """
     assert not skip_life or all(c == "random_parents" for _, c, _ in runs)
-    streams = [np.random.SeedSequence([s, WORLDS.index(w), CONTROLS.index(c)]).spawn(2)
+    def key(w):  # 1000 + keeps sweep streams apart from the main run's
+        return [WORLDS.index(w)] if isinstance(w, str) else [1000 + w[0], w[1]]
+    on = [POLICE[w] if isinstance(w, str) else w[0] / 100 for w, _, _ in runs]
+    slips = [mistake if isinstance(w, str) else w[1] / 100 for w, _, _ in runs]
+    streams = [np.random.SeedSequence([s, *key(w), CONTROLS.index(c)]).spawn(2)
                for w, c, s in runs]
     life_rng = [np.random.default_rng(a) for a, _ in streams]
     evo_rng = [np.random.default_rng(b) for _, b in streams]
@@ -171,13 +181,13 @@ def simulate(runs, phase_gens=(1500, 1500, 500), every=25, skip_life=False):
     out = [[] for _ in runs]
     gen, nan = 0, float("nan")
     for phase, length in enumerate(phase_gens, 1):
-        police = [0.0 if phase == 2 else POLICE[w] for w, _, _ in runs]
+        police = [0.0 if phase == 2 else p for p in on]
         for _ in range(length):
             gen += 1
             if not skip_life:
                 reward = np.tanh(feel(genes, OUTCOMES))
                 reward[selfish] = MONEY
-                money, coop, seen = live(reward, police, life_rng)
+                money, coop, seen = live(reward, police, life_rng, mistake=slips)
                 money = money.reshape(-1, N)
             if gen == 1 or gen % every == 0:
                 shares = quiz(genes)

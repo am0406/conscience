@@ -89,6 +89,17 @@ An agent counts toward conscience_share if B feels worse than A, fear_share if C
 
 If a check fails, stop and report it. Do not tune settings until the result looks good.
 
+## Exploratory sweep
+Added after the neural full run was finished and its results had been seen. It is exploratory: it maps where the effects appear, and does not replace or change the main result or anything under "Decided in advance".
+
+- Police chance: 0 to 0.9 in steps of 0.1 (10 values). This applies in phases 1 and 3; phase 2 has no police.
+- Mistakes: 0, 0.05 and 0.15, fixed within a run.
+- Every combination of the two, 30 seeds each: 900 runs.
+- Feelings agents only, no controls.
+- Same phases (1,500, 1,500 and 500 generations). Everything else is unchanged.
+- Random streams are separate from the main run's, so matching settings are a fresh repeat, not a copy.
+- Output: `results/<version>_sweep.csv`, with the usual columns except that `police_chance,mistake_rate` replace `world`.
+
 ## Decided in advance
 - **Yes, policing crowds out conscience:** at the end of phase 1, conscience_share is lower in strict than in patchy, and cooperation falls further in strict during phase 2.
 - **No conscience evolved:** shares look the same as in the random-parents control. This is a real result, so report it.
