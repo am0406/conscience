@@ -61,5 +61,3 @@ AI tools wrote the code: Claude Code (`neural/`) and Codex (`simple/`), working 
 
 - Wang et al. (2019). [Evolving Intrinsic Motivations for Altruistic Behavior](https://arxiv.org/abs/1811.05931). AAMAS 2019.
 - Peysakhovich & Rand (2016). [Habits of Virtue: Creating Norms of Cooperation and Defection in the Laboratory](https://doi.org/10.1287/mnsc.2015.2168). *Management Science* 62(3), 631–647.
-
-MIT license.
